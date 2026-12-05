@@ -42,14 +42,20 @@ class NBodyStep(nn.Module):
     def forward(self, pos, vel, mass, dt):
         pos_c = pos - pos.mean(dim=0, keepdim=True)
         vel_c = vel - vel.mean(dim=0, keepdim=True)
-        s = torch.clamp(pos_c.abs().amax() / self.range_target, min=1e-3)
+        s = pos_c.abs().amax() / self.range_target
+        s = torch.where(s < 1e-3, torch.full_like(s, 1e-3), s)
         ps = pos_c / s
         vs = vel_c / s
 
         pos_sq_h = 0.5 * torch.sum(ps ** 2, dim=1, keepdim=True)
         dot = torch.matmul(ps, ps.T)
         dist2_s = 2.0 * (pos_sq_h + pos_sq_h.T - dot) + (self.eps / s) ** 2
-        dist2_g = torch.clamp(dist2_s * s * s * self.dist2_gain, min=self.dist2_min)
+        dist2_g = dist2_s * s * s * self.dist2_gain
+        dist2_g = torch.where(
+            dist2_g < self.dist2_min,
+            torch.full_like(dist2_g, self.dist2_min),
+            dist2_g,
+        )
 
         n = pos.shape[0]
         eye = torch.eye(n, dtype=pos.dtype, device=pos.device)
