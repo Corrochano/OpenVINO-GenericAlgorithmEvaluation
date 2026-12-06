@@ -50,7 +50,7 @@ class NBodyStep(nn.Module):
         pos_sq_h = 0.5 * torch.sum(ps ** 2, dim=1, keepdim=True)
         dot = torch.matmul(ps, ps.T)
         dist2_s = 2.0 * (pos_sq_h + pos_sq_h.T - dot) + (self.eps / s) ** 2
-        dist2_g = dist2_s * s * s * self.dist2_gain
+        dist2_g = dist2_s * (s * s * self.dist2_gain)
         dist2_g = torch.where(
             dist2_g < self.dist2_min,
             torch.full_like(dist2_g, self.dist2_min),
